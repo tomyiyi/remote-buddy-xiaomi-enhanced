@@ -22,8 +22,11 @@ final class VoiceSessionRuntime {
     var bluetoothVoiceEnqueueFailureCount = 0
     var bluetoothVoiceTraceRoute = "none"
     var bluetoothVoiceTailDiagnostics = BluetoothVoiceTailDiagnostics()
+    var xiaomiCutoffWarningWorkItem: DispatchWorkItem?
 
     func begin(deviceIdentifier: UUID) {
+        xiaomiCutoffWarningWorkItem?.cancel()
+        xiaomiCutoffWarningWorkItem = nil
         commandAudio.cancel()
         activeDeviceIdentifier = deviceIdentifier
         loggedBluetoothVoiceAudioDeviceIdentifier = nil
@@ -31,6 +34,8 @@ final class VoiceSessionRuntime {
     }
 
     func end() {
+        xiaomiCutoffWarningWorkItem?.cancel()
+        xiaomiCutoffWarningWorkItem = nil
         activeDeviceIdentifier = nil
         loggedBluetoothVoiceAudioDeviceIdentifier = nil
         isActive = false

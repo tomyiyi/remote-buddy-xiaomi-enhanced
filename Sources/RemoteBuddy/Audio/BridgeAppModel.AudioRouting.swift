@@ -580,6 +580,18 @@ extension BridgeAppModel {
                 )
                 return
             }
+            guard !VirtualAudioRecoveryPolicy.shouldIgnoreHealthyActiveStreamDeviceChurn(
+                reason: reason,
+                details: details,
+                configurationHealthy: configurationHealthy,
+                hasActiveAudioSource: self.hasActiveVirtualAudioSource
+            ) else {
+                self.refreshAudioDevices()
+                AppLogger.shared.write(
+                    "AUDIO RECOVERY ignored reason=\(reason) detail=\(details) active_stream_healthy=true"
+                )
+                return
+            }
             guard self.shouldKeepVirtualAudioActive else {
                 self.refreshAudioDevices()
                 AppLogger.shared.write(

@@ -197,6 +197,25 @@ extension BridgeAppModel {
             AppLogger.shared.write(
                 "ATVV STREAM accepted trace=\(voiceSession.bluetoothVoiceTraceCounter) model=\(model.rawValue)"
             )
+            if model == .rc001 || model == .rc003 {
+                let traceID = voiceSession.bluetoothVoiceTraceCounter
+                voiceSession.xiaomiCutoffWarningWorkItem?.cancel()
+                let warningWork = DispatchWorkItem { [weak self] in
+                    guard let self,
+                          self.voiceSession.isActive,
+                          self.voiceSession.activeBluetoothVoiceTraceID == traceID
+                    else { return }
+                    if let sound = NSSound(named: NSSound.Name("Tink")) {
+                        sound.volume = 0.35
+                        sound.play()
+                    }
+                    AppLogger.shared.write(
+                        "XIAOMI VOICE cutoff_warning trace=\(traceID) model=\(model.rawValue) elapsed_s=55"
+                    )
+                }
+                voiceSession.xiaomiCutoffWarningWorkItem = warningWork
+                DispatchQueue.main.asyncAfter(deadline: .now() + 55, execute: warningWork)
+            }
 
             cancelVirtualAudioReleaseIfPending(trigger: "bluetooth_voice_start")
             if longRecordingRequested, longRecordingBridge === bridge {
@@ -457,7 +476,18 @@ extension BridgeAppModel {
         }
         let id = UUID()
         voiceSession.pendingKeyRelease = (id, deviceIdentifier)
-        let maximumDelay = max(0.75, audio.output.pendingPlaybackDuration + 0.75)
+        if drainAudio == nil, audio.output.isReadyForVoicePlayback {
+            let silencePad = [Int16](repeating: 0, count: VoiceTailSilencePadPolicy.sampleCount)
+            let padded = audio.output.enqueue(
+                samples: silencePad,
+                deliveryGeneration: voiceSession.voiceAudioDeliveryDiagnostic.generation
+            )
+            AppLogger.shared.write(
+                "VOICE HOLD tail_pad samples=\(silencePad.count) " +
+                    "duration_ms=\(VoiceTailSilencePadPolicy.durationMilliseconds) accepted=\(padded)"
+            )
+        }
+        let maximumDelay = max(1.0, audio.output.pendingPlaybackDuration + 0.75)
         AppLogger.shared.write("VOICE HOLD playback_stop id=\(id) phase=requested timeout_ms=\(Int(maximumDelay * 1_000))")
         let drain = drainAudio ?? { [weak self] delay, completion in
             self?.audio.output.endSessionAfterDraining(

@@ -80,6 +80,24 @@ enum VirtualAudioRecoveryPolicy {
     ) -> Bool {
         AudioHardwareChangeProperties(details: details).selectors == ["default_system_output"] && configurationHealthy
     }
+
+    static func shouldIgnoreHealthyActiveStreamDeviceChurn(
+        reason: String,
+        details: String,
+        configurationHealthy: Bool,
+        hasActiveAudioSource: Bool
+    ) -> Bool {
+        reason == "hardware_change" &&
+            AudioHardwareChangeProperties(details: details).selectors == ["devices"] &&
+            configurationHealthy &&
+            hasActiveAudioSource
+    }
+}
+
+enum VoiceTailSilencePadPolicy {
+    static let sampleRate = 16_000
+    static let durationMilliseconds = 180
+    static let sampleCount = sampleRate * durationMilliseconds / 1_000
 }
 
 enum VirtualAudioHealthPolicy {
