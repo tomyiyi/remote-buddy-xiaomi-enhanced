@@ -629,6 +629,8 @@ extension BridgeAppModel {
 
     func completeAudioRecoveryDeviceRefresh(generation: UInt64, reason: String, details: String,
         devices: [AudioDeviceInfo], outputSnapshot: VirtualAudioOutputDiagnosticSnapshot? = nil,
+        audibilitySnapshot: VirtualAudioDeviceAudibilitySnapshot? = nil,
+        repairAudibility: ((AudioDeviceInfo) -> VirtualAudioDeviceAudibilityRepairResult)? = nil,
         configureOutput: (@MainActor (@escaping (Bool) -> Void) -> Void)? = nil,
         diagnosticLog: @escaping @Sendable (String) -> Void = { AppLogger.shared.write($0) }
     ) {
@@ -647,6 +649,7 @@ extension BridgeAppModel {
         )
         if let inFlightGeneration = activeInFlightConfigurationGeneration(for: settings.selectedAudioDeviceUID) {
             nonisolated(unsafe) let configureOutput = configureOutput
+            nonisolated(unsafe) let repairAudibility = repairAudibility
             diagnosticLog(
                 "AUDIO RECOVERY operation_id=\(generation) phase=waiting result=pending " +
                     "reason=\(effectiveReason) in_flight_generation=\(inFlightGeneration) " +
@@ -680,6 +683,8 @@ extension BridgeAppModel {
                                 coalesced: coalesced,
                                 startedAtUptime: startedAtUptime,
                                 outputSnapshot: outputSnapshot,
+                                audibilitySnapshot: audibilitySnapshot,
+                                repairAudibility: repairAudibility,
                                 configureOutput: configureOutput,
                                 diagnosticLog: diagnosticLog
                             )
@@ -695,6 +700,8 @@ extension BridgeAppModel {
                     coalesced: coalesced,
                     startedAtUptime: startedAtUptime,
                     outputSnapshot: outputSnapshot,
+                    audibilitySnapshot: audibilitySnapshot,
+                    repairAudibility: repairAudibility,
                     configureOutput: configureOutput,
                     diagnosticLog: diagnosticLog
                 )
@@ -709,6 +716,8 @@ extension BridgeAppModel {
             coalesced: coalesced,
             startedAtUptime: startedAtUptime,
             outputSnapshot: outputSnapshot,
+            audibilitySnapshot: audibilitySnapshot,
+            repairAudibility: repairAudibility,
             configureOutput: configureOutput,
             diagnosticLog: diagnosticLog
         )
@@ -722,6 +731,8 @@ extension BridgeAppModel {
         coalesced: (count: Int, includesHardwareChange: Bool),
         startedAtUptime: TimeInterval,
         outputSnapshot: VirtualAudioOutputDiagnosticSnapshot? = nil,
+        audibilitySnapshot: VirtualAudioDeviceAudibilitySnapshot? = nil,
+        repairAudibility: ((AudioDeviceInfo) -> VirtualAudioDeviceAudibilityRepairResult)? = nil,
         configureOutput: ((@escaping (Bool) -> Void) -> Void)? = nil,
         diagnosticLog: @escaping (String) -> Void = { AppLogger.shared.write($0) }
     ) {
@@ -734,7 +745,34 @@ extension BridgeAppModel {
             let deviceForAudibility = self.audio.output.actualDevice
                 ?? self.audio.output.selectedDevice
                 ?? self.audioDevices.first(where: { $0.uid == self.settings.selectedAudioDeviceUID })
-            let audibility = CoreAudioDeviceCatalog.virtualAudioAudibilitySnapshot(for: deviceForAudibility)
+            let audibility = audibilitySnapshot ?? CoreAudioDeviceCatalog.virtualAudioAudibilitySnapshot(for: deviceForAudibility)
+            if let deviceForAudibility,
+               VirtualAudioRecoveryPolicy.canRepairAudibilityInPlace(
+                   engineRunning: snapshot.engineRunning,
+                   playerPlaying: snapshot.playerPlaying,
+                   boundToSelectedDevice: snapshot.boundToSelectedDevice,
+                   requiresAudibilityRepair: audibility.requiresAudibilityRepair
+               )
+            {
+                let repair = repairAudibility?(deviceForAudibility)
+                    ?? CoreAudioDeviceCatalog.ensureVirtualAudioDeviceAudible(deviceForAudibility)
+                self.audio.output.invalidateAudibilityCache()
+                if repair.applicable && repair.isReady && repair.after.hasObservation {
+                    self.isAudioOutputReady = true
+                    diagnosticLog(
+                        "AUDIO RECOVERY operation_id=\(generation) phase=completed result=repaired " +
+                            "reason=\(effectiveReason) decision=in_place_audibility_repaired " +
+                            "detail=\(details) coalesced_events=\(coalesced.count) " +
+                            "includes_hardware_change=\(coalesced.includesHardwareChange) " +
+                            "unmute_attempted=\(repair.unmuteAttempted) " +
+                            "volume_restore_attempted=\(repair.volumeRestoreAttempted) " +
+                            "elapsed_ms=\(self.elapsedMilliseconds(since: startedAtUptime)) " +
+                            "state={\(self.audio.output.diagnosticState())}"
+                    )
+                    self.audio.recoveryWorkItem = nil
+                    return
+                }
+            }
             let audibilityHealthy = snapshot.audibilityHealthy && !audibility.requiresAudibilityRepair
             let configurationHealthy = snapshot.engineRunning &&
                 snapshot.playerPlaying &&

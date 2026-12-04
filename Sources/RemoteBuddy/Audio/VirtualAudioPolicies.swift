@@ -104,6 +104,18 @@ enum VirtualAudioRecoveryPolicy {
             configurationHealthy &&
             hasActiveAudioSource
     }
+
+    static func canRepairAudibilityInPlace(
+        engineRunning: Bool,
+        playerPlaying: Bool,
+        boundToSelectedDevice: Bool?,
+        requiresAudibilityRepair: Bool
+    ) -> Bool {
+        engineRunning &&
+            playerPlaying &&
+            boundToSelectedDevice == true &&
+            requiresAudibilityRepair
+    }
 }
 
 enum VoiceTailSilencePadPolicy {

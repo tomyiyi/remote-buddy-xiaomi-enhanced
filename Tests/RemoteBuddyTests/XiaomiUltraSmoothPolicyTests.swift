@@ -108,4 +108,130 @@ final class XiaomiUltraSmoothPolicyTests: XCTestCase {
             )
         )
     }
+
+    func testCanRepairAudibilityInPlacePolicy() {
+        XCTAssertTrue(
+            VirtualAudioRecoveryPolicy.canRepairAudibilityInPlace(
+                engineRunning: true,
+                playerPlaying: true,
+                boundToSelectedDevice: true,
+                requiresAudibilityRepair: true
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioRecoveryPolicy.canRepairAudibilityInPlace(
+                engineRunning: false,
+                playerPlaying: true,
+                boundToSelectedDevice: true,
+                requiresAudibilityRepair: true
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioRecoveryPolicy.canRepairAudibilityInPlace(
+                engineRunning: true,
+                playerPlaying: false,
+                boundToSelectedDevice: true,
+                requiresAudibilityRepair: true
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioRecoveryPolicy.canRepairAudibilityInPlace(
+                engineRunning: true,
+                playerPlaying: true,
+                boundToSelectedDevice: false,
+                requiresAudibilityRepair: true
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioRecoveryPolicy.canRepairAudibilityInPlace(
+                engineRunning: true,
+                playerPlaying: true,
+                boundToSelectedDevice: nil,
+                requiresAudibilityRepair: true
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioRecoveryPolicy.canRepairAudibilityInPlace(
+                engineRunning: true,
+                playerPlaying: true,
+                boundToSelectedDevice: true,
+                requiresAudibilityRepair: false
+            )
+        )
+    }
+
+    @MainActor
+    func testInPlaceAudibilityRepairAvoidsEngineReconfiguration() throws {
+        let name = UUID().uuidString
+        let values = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { values.removePersistentDomain(forName: name) }
+        let model = BridgeAppModel(settings: AppSettings(defaults: values))
+        model.started = true
+        model.voiceSession.isActive = true
+        defer { model.started = false }
+        model.isAudioOutputReady = false
+
+        let device = AudioDeviceInfo(id: 101, uid: model.settings.selectedAudioDeviceUID, name: "Remote Buddy Mic")
+        let healthyEngine = VirtualAudioOutputDiagnosticSnapshot(
+            engineRunning: true,
+            playerPlaying: true,
+            boundToSelectedDevice: true,
+            audibilityHealthy: false,
+            pendingBuffers: 0,
+            pendingSamples: 0
+        )
+        let mutedSnapshot = VirtualAudioDeviceAudibilitySnapshot(
+            output: VirtualAudioDeviceLevelObservation(mute: true, volume: 1.0),
+            input: VirtualAudioDeviceLevelObservation(mute: true, volume: 1.0)
+        )
+        let repairedSnapshot = VirtualAudioDeviceAudibilitySnapshot(
+            output: VirtualAudioDeviceLevelObservation(mute: false, volume: 1.0),
+            input: VirtualAudioDeviceLevelObservation(mute: false, volume: 1.0)
+        )
+
+        var reconfigurations = 0
+        model.completeAudioRecoveryDeviceRefresh(
+            generation: 0,
+            reason: "hardware_change",
+            details: "properties=device_mute",
+            devices: [device],
+            outputSnapshot: healthyEngine,
+            audibilitySnapshot: mutedSnapshot,
+            repairAudibility: { _ in
+                VirtualAudioDeviceAudibilityRepairResult(
+                    applicable: true,
+                    before: mutedSnapshot,
+                    after: repairedSnapshot,
+                    unmuteAttempted: true,
+                    volumeRestoreAttempted: false,
+                    writeFailed: false
+                )
+            },
+            configureOutput: { _ in reconfigurations += 1 }
+        )
+        XCTAssertEqual(reconfigurations, 0)
+        XCTAssertTrue(model.isAudioOutputReady)
+
+        var fallbackReconfigurations = 0
+        model.completeAudioRecoveryDeviceRefresh(
+            generation: 0,
+            reason: "hardware_change",
+            details: "properties=device_mute",
+            devices: [device],
+            outputSnapshot: healthyEngine,
+            audibilitySnapshot: mutedSnapshot,
+            repairAudibility: { _ in
+                VirtualAudioDeviceAudibilityRepairResult(
+                    applicable: true,
+                    before: mutedSnapshot,
+                    after: mutedSnapshot,
+                    unmuteAttempted: true,
+                    volumeRestoreAttempted: false,
+                    writeFailed: true
+                )
+            },
+            configureOutput: { _ in fallbackReconfigurations += 1 }
+        )
+        XCTAssertEqual(fallbackReconfigurations, 1)
+    }
 }
