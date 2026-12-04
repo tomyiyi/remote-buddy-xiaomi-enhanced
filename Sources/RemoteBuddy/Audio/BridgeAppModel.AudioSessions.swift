@@ -84,6 +84,17 @@ extension BridgeAppModel {
             )
             return
         }
+        guard !VirtualAudioConnectionLifecyclePolicy.shouldKeepWarmAfterVoiceFinished(
+            reason: reason,
+            isTerminating: isTerminating,
+            isSystemSuspended: audio.suspensionState.isSuspended,
+            readyBluetoothBridgeCount: readyBluetoothBridgeCount
+        ) else {
+            AppLogger.shared.write(
+                "AUDIO RELEASE skipped reason=\(reason) keep_warm=true ready_bridges=\(readyBluetoothBridgeCount)"
+            )
+            return
+        }
         guard audio.pendingVirtualAudioRelease == nil else { return }
         let pendingVoiceBufferCount = audio.output.pendingVoiceBufferCountForDiagnostics
         guard VirtualAudioConnectionLifecyclePolicy.shouldScheduleRelease(

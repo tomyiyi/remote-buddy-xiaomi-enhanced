@@ -4,11 +4,62 @@ import XCTest
 final class XiaomiUltraSmoothPolicyTests: XCTestCase {
     func testTailSilencePadFitsSingleEnqueueCapacity() {
         XCTAssertEqual(VoiceTailSilencePadPolicy.sampleRate, 16_000)
-        XCTAssertEqual(VoiceTailSilencePadPolicy.durationMilliseconds, 180)
-        XCTAssertEqual(VoiceTailSilencePadPolicy.sampleCount, 2_880)
+        XCTAssertEqual(VoiceTailSilencePadPolicy.durationMilliseconds, 90)
+        XCTAssertEqual(VoiceTailSilencePadPolicy.sampleCount, 1_440)
         XCTAssertLessThanOrEqual(
             VoiceTailSilencePadPolicy.sampleCount,
             VoicePlaybackQueueCapacity.maximumSamples
+        )
+    }
+
+    func testKeepWarmAfterVoiceFinishedPolicy() {
+        XCTAssertTrue(
+            VirtualAudioConnectionLifecyclePolicy.shouldKeepWarmAfterVoiceFinished(
+                reason: "bluetooth_voice_finished",
+                isTerminating: false,
+                isSystemSuspended: false,
+                readyBluetoothBridgeCount: 1
+            )
+        )
+        XCTAssertTrue(
+            VirtualAudioConnectionLifecyclePolicy.shouldKeepWarmAfterVoiceFinished(
+                reason: "voice_fn_tap_idle",
+                isTerminating: false,
+                isSystemSuspended: false,
+                readyBluetoothBridgeCount: 1
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioConnectionLifecyclePolicy.shouldKeepWarmAfterVoiceFinished(
+                reason: "bluetooth_voice_finished",
+                isTerminating: false,
+                isSystemSuspended: false,
+                readyBluetoothBridgeCount: 0
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioConnectionLifecyclePolicy.shouldKeepWarmAfterVoiceFinished(
+                reason: "bluetooth_voice_finished",
+                isTerminating: true,
+                isSystemSuspended: false,
+                readyBluetoothBridgeCount: 1
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioConnectionLifecyclePolicy.shouldKeepWarmAfterVoiceFinished(
+                reason: "bluetooth_voice_finished",
+                isTerminating: false,
+                isSystemSuspended: true,
+                readyBluetoothBridgeCount: 1
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioConnectionLifecyclePolicy.shouldKeepWarmAfterVoiceFinished(
+                reason: "bluetooth_not_ready",
+                isTerminating: false,
+                isSystemSuspended: false,
+                readyBluetoothBridgeCount: 1
+            )
         )
     }
 

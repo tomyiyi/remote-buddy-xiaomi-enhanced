@@ -51,6 +51,18 @@ enum VirtualAudioConnectionLifecyclePolicy {
     ) -> Bool {
         !hasPendingRelease && (hasAllocatedOutputResources || pendingVoiceBufferCount > 0)
     }
+
+    static func shouldKeepWarmAfterVoiceFinished(
+        reason: String,
+        isTerminating: Bool,
+        isSystemSuspended: Bool,
+        readyBluetoothBridgeCount: Int
+    ) -> Bool {
+        (reason == "bluetooth_voice_finished" || reason == "voice_fn_tap_idle") &&
+            !isTerminating &&
+            !isSystemSuspended &&
+            readyBluetoothBridgeCount > 0
+    }
 }
 
 /// Whether a debounced `AVAudioEngineConfigurationChange` still needs recovery.
@@ -96,7 +108,7 @@ enum VirtualAudioRecoveryPolicy {
 
 enum VoiceTailSilencePadPolicy {
     static let sampleRate = 16_000
-    static let durationMilliseconds = 180
+    static let durationMilliseconds = 90
     static let sampleCount = sampleRate * durationMilliseconds / 1_000
 }
 
