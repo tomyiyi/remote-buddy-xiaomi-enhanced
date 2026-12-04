@@ -4,8 +4,8 @@ import XCTest
 final class XiaomiUltraSmoothPolicyTests: XCTestCase {
     func testTailSilencePadFitsSingleEnqueueCapacity() {
         XCTAssertEqual(VoiceTailSilencePadPolicy.sampleRate, 16_000)
-        XCTAssertEqual(VoiceTailSilencePadPolicy.durationMilliseconds, 90)
-        XCTAssertEqual(VoiceTailSilencePadPolicy.sampleCount, 1_440)
+        XCTAssertEqual(VoiceTailSilencePadPolicy.durationMilliseconds, 55)
+        XCTAssertEqual(VoiceTailSilencePadPolicy.sampleCount, 880)
         XCTAssertLessThanOrEqual(
             VoiceTailSilencePadPolicy.sampleCount,
             VoicePlaybackQueueCapacity.maximumSamples
@@ -27,6 +27,22 @@ final class XiaomiUltraSmoothPolicyTests: XCTestCase {
                 isTerminating: false,
                 isSystemSuspended: false,
                 readyBluetoothBridgeCount: 1
+            )
+        )
+        XCTAssertTrue(
+            VirtualAudioConnectionLifecyclePolicy.shouldKeepWarmAfterVoiceFinished(
+                reason: "rebind_complete_bluetooth_ready_prewarm",
+                isTerminating: false,
+                isSystemSuspended: false,
+                readyBluetoothBridgeCount: 1
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioConnectionLifecyclePolicy.shouldKeepWarmAfterVoiceFinished(
+                reason: "rebind_complete_bluetooth_ready_prewarm",
+                isTerminating: false,
+                isSystemSuspended: false,
+                readyBluetoothBridgeCount: 0
             )
         )
         XCTAssertFalse(
@@ -59,6 +75,49 @@ final class XiaomiUltraSmoothPolicyTests: XCTestCase {
                 isTerminating: false,
                 isSystemSuspended: false,
                 readyBluetoothBridgeCount: 1
+            )
+        )
+    }
+
+    func testShouldPrewarmOnBluetoothReadyPolicy() {
+        XCTAssertTrue(
+            VirtualAudioConnectionLifecyclePolicy.shouldPrewarmOnBluetoothReady(
+                isTerminating: false,
+                isSystemSuspended: false,
+                selectedAudioDeviceAvailable: true,
+                isAudioOutputReady: false
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioConnectionLifecyclePolicy.shouldPrewarmOnBluetoothReady(
+                isTerminating: true,
+                isSystemSuspended: false,
+                selectedAudioDeviceAvailable: true,
+                isAudioOutputReady: false
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioConnectionLifecyclePolicy.shouldPrewarmOnBluetoothReady(
+                isTerminating: false,
+                isSystemSuspended: true,
+                selectedAudioDeviceAvailable: true,
+                isAudioOutputReady: false
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioConnectionLifecyclePolicy.shouldPrewarmOnBluetoothReady(
+                isTerminating: false,
+                isSystemSuspended: false,
+                selectedAudioDeviceAvailable: false,
+                isAudioOutputReady: false
+            )
+        )
+        XCTAssertFalse(
+            VirtualAudioConnectionLifecyclePolicy.shouldPrewarmOnBluetoothReady(
+                isTerminating: false,
+                isSystemSuspended: false,
+                selectedAudioDeviceAvailable: true,
+                isAudioOutputReady: true
             )
         )
     }

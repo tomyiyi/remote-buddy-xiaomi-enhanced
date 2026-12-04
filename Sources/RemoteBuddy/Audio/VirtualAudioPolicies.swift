@@ -58,10 +58,24 @@ enum VirtualAudioConnectionLifecyclePolicy {
         isSystemSuspended: Bool,
         readyBluetoothBridgeCount: Int
     ) -> Bool {
-        (reason == "bluetooth_voice_finished" || reason == "voice_fn_tap_idle") &&
+        (reason == "bluetooth_voice_finished" ||
+            reason == "voice_fn_tap_idle" ||
+            reason == "rebind_complete_bluetooth_ready_prewarm") &&
             !isTerminating &&
             !isSystemSuspended &&
             readyBluetoothBridgeCount > 0
+    }
+
+    static func shouldPrewarmOnBluetoothReady(
+        isTerminating: Bool,
+        isSystemSuspended: Bool,
+        selectedAudioDeviceAvailable: Bool,
+        isAudioOutputReady: Bool
+    ) -> Bool {
+        !isTerminating &&
+            !isSystemSuspended &&
+            selectedAudioDeviceAvailable &&
+            !isAudioOutputReady
     }
 }
 
@@ -120,7 +134,7 @@ enum VirtualAudioRecoveryPolicy {
 
 enum VoiceTailSilencePadPolicy {
     static let sampleRate = 16_000
-    static let durationMilliseconds = 90
+    static let durationMilliseconds = 55
     static let sampleCount = sampleRate * durationMilliseconds / 1_000
 }
 

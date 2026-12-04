@@ -760,6 +760,14 @@ extension BridgeAppModel {
             if shouldKeepVirtualAudioActive {
                 cancelVirtualAudioReleaseIfPending(trigger: "bluetooth_ready")
                 _ = ensureVirtualAudioOutputReady(reason: "bluetooth_ready")
+            } else if VirtualAudioConnectionLifecyclePolicy.shouldPrewarmOnBluetoothReady(
+                isTerminating: isTerminating,
+                isSystemSuspended: audio.suspensionState.isSuspended,
+                selectedAudioDeviceAvailable: selectedAudioDeviceIsAvailable,
+                isAudioOutputReady: isAudioOutputReady
+            ) {
+                cancelVirtualAudioReleaseIfPending(trigger: "bluetooth_ready_prewarm")
+                _ = ensureVirtualAudioOutputReady(reason: "bluetooth_ready_prewarm")
             } else if !isAudioOutputReady {
                 AppLogger.shared.write(
                     "AUDIO REBIND deferred reason=bluetooth_ready " +
