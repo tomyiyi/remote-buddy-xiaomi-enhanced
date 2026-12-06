@@ -4,6 +4,17 @@
 
 Remote Buddy（遥控搭子）把遥控器变成电脑上的语音输入按钮。拿起遥控器，按下说话、松开结束，就能在当前输入框中使用你喜欢的输入法或听写工具。
 
+## 小米遥控器增强版亮点（沟通效率与单手操作便利）
+
+- **更自然的沟通体验**：摆脱键盘束缚，像对讲机一样拿起小米语音遥控器按下即说、松手即发，在微信、Antigravity、Claude、ChatGPT、DeepSeek、WorkBuddy 等对话场景下实现极低心理负担的自然语音交流。
+- **极致的操作便利性**：14+ 实体键单手盲操（方向键直通、回车发送、刷新、常用语一键注入、单击/双击/长按三态映射），兼顾无障碍交互与高频 AI 协同办公。
+- **本分支核心音频工程优化（实机验证）**：
+  1. 蓝牙就绪即预热音频引擎（`perf(audio): pre-warm audio engine on bluetooth_ready`），消除首次按下说话的冷启动延迟。
+  2. 语音会话间保持引擎热态并将尾音缓冲精调至 `55ms`，解决首字吞音与尾音截断。
+  3. 虚拟麦克风（`Remote Buddy Mic`）就地修复，无需撕毁活跃音频引擎，长时待机更稳。
+
+> 本仓库基于上游开源项目 [zfdang/remote-buddy](https://github.com/zfdang/remote-buddy)（GPLv3 协议）进行小米遥控器低延迟语音输入增强与本地实机调优。
+
 [产品官网](https://remote.zfdang.com) · [下载](https://github.com/zfdang/remote-buddy/releases) · [设备指南](https://remote.zfdang.com/device.html) · [常见问答 (FAQ)](https://remote.zfdang.com/faq.html)
 
 本仓库为原生 **macOS 14 及以上版本**（支持 Apple Silicon 和 Intel Mac）。Windows 10/11 请移步同源开源项目 [Remote Buddy for Windows](https://github.com/zfdang/remote-buddy-windows)（基于 .NET 10 LTS C# / WPF + VB-CABLE 构建，完整支持 ATVV 协议与 G9N9N / 小米遥控器等设备按键映射）。
