@@ -1,10 +1,30 @@
-# Remote Buddy
+# Remote Buddy — Xiaomi Voice Remote Enhanced
 
 [简体中文](README.md) | **English**
 
-Turn a remote control into a voice-input button for your computer. Press to talk, release to finish, and let your preferred input method or dictation tool enter text into the current field.
+Turn a remote control into a low-latency voice-input button and one-handed AI workflow controller for macOS. Press to talk, release to finish, and let your preferred input method or dictation tool enter text into the current field.
 
-[Website](https://remote.zfdang.com/index.en.html) · [Downloads](https://github.com/zfdang/remote-buddy/releases) · [Device Guide](https://remote.zfdang.com/device_en.html) · [FAQ](https://remote.zfdang.com/faq_en.html)
+## Key Enhancements (Hardware-Verified)
+
+- **Natural Walkie-Talkie Voice Input**: Pick up a Xiaomi Bluetooth voice remote, hold to speak, and release to send in WeChat, Antigravity, Claude, ChatGPT, DeepSeek, and WorkBuddy without reaching for a keyboard.
+- **One-Handed AI Workflow Control**: 14+ physical keys mapped for blind operation (direction-key passthrough, Enter-to-send, reload, common-phrase injection, and independent single/double/long-press triggers).
+- **Low-Latency Audio Engineering**:
+  1. **Pre-warm on `bluetooth_ready`**: Eliminates cold-start latency on the first press-to-talk trigger (`perf(audio): pre-warm audio engine on bluetooth_ready`).
+  2. **Warm Engine + `55ms` Tail Buffer Tuning**: Keeps the audio engine warm across sessions and tunes trailing buffer to `55ms` to prevent clipped starts and cut-off endings.
+  3. **In-Place `Remote Buddy Mic` Recovery**: Recovers virtual microphone routing in place without tearing down the active audio engine during long standby.
+
+### Upstream vs. Enhanced Comparison
+
+| Area | Upstream (`zfdang/remote-buddy`) | This Enhanced Edition (`tomyiyi/remote-buddy-xiaomi-enhanced`) |
+| --- | --- | --- |
+| **Audio Engine Startup** | Initialized on first voice press | Pre-warmed on `bluetooth_ready` to eliminate cold-start delay |
+| **Trailing Audio** | Default buffering | Kept warm across sessions + `55ms` tail buffer tuning |
+| **Virtual Mic Recovery** | Tears down / rebuilds engine | In-place `Remote Buddy Mic` recovery for stable standby |
+| **AI Hotkey Presets** | General button mapping | 14+ key one-handed blind presets for AI chat workflows |
+
+> Enhanced from upstream [zfdang/remote-buddy](https://github.com/zfdang/remote-buddy) under **GPLv3**.
+
+[Website](https://remote.zfdang.com/index.en.html) · [Releases (Enhanced)](https://github.com/tomyiyi/remote-buddy-xiaomi-enhanced/releases) · [Upstream](https://github.com/zfdang/remote-buddy) · [Device Guide](https://remote.zfdang.com/device_en.html) · [FAQ](https://remote.zfdang.com/faq_en.html)
 
 This repository is the native **macOS 14 and later** edition (Apple Silicon and Intel Macs). For **Windows 10/11**, please visit the companion open-source project [Remote Buddy for Windows](https://github.com/zfdang/remote-buddy-windows) (built with .NET 10 LTS C# / WPF + VB-CABLE, featuring full ATVV protocol support and button mapping for G9N9N, Xiaomi, and other remotes).
 

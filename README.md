@@ -1,4 +1,4 @@
-# Remote Buddy
+# Remote Buddy — 小米语音遥控器增强版 (Xiaomi Voice Remote Enhanced)
 
 **简体中文** | [English](README.en.md)
 
@@ -13,9 +13,18 @@ Remote Buddy（遥控搭子）把遥控器变成电脑上的语音输入按钮�
   2. 语音会话间保持引擎热态并将尾音缓冲精调至 `55ms`，解决首字吞音与尾音截断。
   3. 虚拟麦克风（`Remote Buddy Mic`）就地修复，无需撕毁活跃音频引擎，长时待机更稳。
 
+### 上游原版 vs 本增强版对比
+
+| 维度 | 上游原版 (`zfdang/remote-buddy`) | 本增强版 (`tomyiyi/remote-buddy-xiaomi-enhanced`) |
+| --- | --- | --- |
+| **音频引擎启动** | 按下语音键时初始化 | 蓝牙就绪即预热，消除首次冷启动延迟 |
+| **尾音与连贯性** | 默认缓冲策略 | 会话间保持热态 + `55ms` 尾音精调，不吞首字不截尾音 |
+| **虚拟麦克风恢复** | 异常时重建音频引擎 | `Remote Buddy Mic` 就地修复，长时待机不断流 |
+| **AI 协同盲操** | 基础按键映射 | 14+ 实体键单手盲操与 AI 对话场景预设 |
+
 > 本仓库基于上游开源项目 [zfdang/remote-buddy](https://github.com/zfdang/remote-buddy)（GPLv3 协议）进行小米遥控器低延迟语音输入增强与本地实机调优。
 
-[产品官网](https://remote.zfdang.com) · [下载](https://github.com/zfdang/remote-buddy/releases) · [设备指南](https://remote.zfdang.com/device.html) · [常见问答 (FAQ)](https://remote.zfdang.com/faq.html)
+[产品官网](https://remote.zfdang.com) · [本增强版下载 (Releases)](https://github.com/tomyiyi/remote-buddy-xiaomi-enhanced/releases) · [上游原版](https://github.com/zfdang/remote-buddy) · [设备指南](https://remote.zfdang.com/device.html) · [常见问答 (FAQ)](https://remote.zfdang.com/faq.html)
 
 本仓库为原生 **macOS 14 及以上版本**（支持 Apple Silicon 和 Intel Mac）。Windows 10/11 请移步同源开源项目 [Remote Buddy for Windows](https://github.com/zfdang/remote-buddy-windows)（基于 .NET 10 LTS C# / WPF + VB-CABLE 构建，完整支持 ATVV 协议与 G9N9N / 小米遥控器等设备按键映射）。
 
